@@ -31,13 +31,14 @@ const styles = StyleSheet.create({
   td: { fontSize: 7, color: "#111", padding: 3 },
   colNo: { width: "4%" },
   colTime: { width: "10%" },
-  colName: { width: "16%" },
+  colName: { width: "13%" },
   colType: { width: "9%" },
   colStatus: { width: "9%" },
   colMobile: { width: "11%" },
-  colEmail: { width: "18%" },
+  colEmail: { width: "15%" },
   colReferred: { width: "13%" },
-  colCollege: { width: "10%" },
+  colCity: { width: "8%" },
+  colCollege: { width: "8%" },
   footer: { marginTop: 10, fontSize: 7, color: "#94a3b8" },
 });
 
@@ -94,6 +95,7 @@ function PartnerProgramApplicationsDocument({
             <Text style={[styles.colMobile, styles.th]}>Mobile</Text>
             <Text style={[styles.colEmail, styles.th]}>Email</Text>
             <Text style={[styles.colReferred, styles.th]}>Referred by</Text>
+            <Text style={[styles.colCity, styles.th]}>City</Text>
             <Text style={[styles.colCollege, styles.th]}>College</Text>
           </View>
           {data.applications.map((a, i) => (
@@ -112,6 +114,7 @@ function PartnerProgramApplicationsDocument({
               <Text style={[styles.colMobile, styles.td]}>{a.mobile}</Text>
               <Text style={[styles.colEmail, styles.td]}>{a.email ?? "-"}</Text>
               <Text style={[styles.colReferred, styles.td]}>{a.referredBy ?? "-"}</Text>
+              <Text style={[styles.colCity, styles.td]}>{a.city ?? "-"}</Text>
               <Text style={[styles.colCollege, styles.td]}>{a.collegeName ?? "-"}</Text>
             </View>
           ))}

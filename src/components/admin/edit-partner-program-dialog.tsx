@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
+  PARTNER_CITIES,
   partnerProgramApplicationUpdateSchema,
   type PartnerProgramApplicationUpdateInput,
 } from "@/lib/validations/partner-program";
@@ -44,6 +45,7 @@ interface PartnerProgramApplication {
   partner_type: PartnerType;
   status: PartnerApplicationStatus;
   college_id: string | null;
+  city: string | null;
   created_at: string;
 }
 
@@ -86,6 +88,7 @@ export function EditPartnerProgramDialog({
       gender: (application.gender ?? undefined) as PartnerProgramApplicationUpdateInput["gender"],
       instagramHandle: application.instagram_handle ?? "",
       collegeId: application.college_id ?? undefined,
+      city: (application.city ?? undefined) as PartnerProgramApplicationUpdateInput["city"],
       referredBy: application.referred_by ?? "",
       agreedToTerms: application.agreed_to_terms,
     });
@@ -165,7 +168,27 @@ export function EditPartnerProgramDialog({
           <Field label="Instagram handle" error={errors.instagramHandle?.message}>
             <Input {...register("instagramHandle")} />
           </Field>
-          <Field label="College" error={errors.collegeId?.message}>
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => (
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select city" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PARTNER_CITIES.map((city) => (
+                      <SelectItem key={city} value={city}>
+                        {city}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+          <Field label="College (optional)" error={errors.collegeId?.message}>
             <Controller
               control={control}
               name="collegeId"

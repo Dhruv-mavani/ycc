@@ -91,7 +91,8 @@ export async function POST(request: Request) {
       // No longer collected on the application form — see
       // src/lib/validations/partner-program.ts.
       instagram_handle: input.instagramHandle || null,
-      college_id: input.collegeId,
+      city: input.city,
+      college_id: input.collegeId || null,
       referred_by: input.partnerType === "campus" ? input.referredBy || null : null,
       referred_by_id: input.partnerType === "campus" ? null : input.referredById,
       agreed_to_terms: input.agreedToTerms,

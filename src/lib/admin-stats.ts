@@ -579,6 +579,7 @@ export interface PartnerProgramApplicationRow {
   email: string | null;
   referredBy: string | null;
   collegeName: string | null;
+  city: string | null;
   createdAt: string;
 }
 
@@ -631,7 +632,7 @@ export async function getPartnerProgramApplications(
 
   let query = admin
     .from("partner_program_applications")
-    .select("id, name, partner_type, status, mobile, email, referred_by, college_id, created_at")
+    .select("id, name, partner_type, status, mobile, email, referred_by, college_id, city, created_at")
     .order("created_at", { ascending: false });
 
   if (startDate) query = query.gte("created_at", istDayBoundsUtc(startDate).startIso);
@@ -668,6 +669,7 @@ export async function getPartnerProgramApplications(
       email: r.email,
       referredBy: r.referred_by,
       collegeName: r.college_id ? (collegeNameById.get(r.college_id) ?? null) : null,
+      city: r.city,
       createdAt: r.created_at,
     })),
     truncated: rows.length > limit,

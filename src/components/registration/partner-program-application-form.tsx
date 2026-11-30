@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/dialog";
 import { PartnerTournamentTermsContent } from "@/components/registration/partner-tournament-terms-content";
 import {
+  PARTNER_CITIES,
   partnerProgramApplicationSchema,
   type PartnerProgramApplicationInput,
 } from "@/lib/validations/partner-program";
@@ -299,7 +300,27 @@ export function PartnerProgramApplicationForm({
               />
             </Field>
           </div>
-          <Field label="College" error={errors.collegeId?.message}>
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => (
+                <Select value={field.value ?? ""} onValueChange={field.onChange}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select your city" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PARTNER_CITIES.map((city) => (
+                      <SelectItem key={city} value={city}>
+                        {city}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </Field>
+          <Field label="College (optional)" error={errors.collegeId?.message}>
             <Controller
               control={control}
               name="collegeId"

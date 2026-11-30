@@ -30,6 +30,7 @@ export interface RealtimePartnerProgramRow {
   partner_type: PartnerType;
   status: PartnerApplicationStatus;
   college_id: string | null;
+  city: string | null;
   created_at: string;
 }
 

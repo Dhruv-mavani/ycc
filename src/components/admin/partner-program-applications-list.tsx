@@ -42,6 +42,7 @@ interface PartnerProgramApplication {
   referredByName: string | null;
   college_id: string | null;
   collegeName: string | null;
+  city: string | null;
   created_at: string;
 }
 
@@ -238,6 +239,12 @@ export function PartnerProgramApplicationsList({
                     Gender
                   </p>
                   <p className="font-medium capitalize">{app.gender ?? "—"}</p>
+                </div>
+                <div className="sm:pl-4">
+                  <p className="text-muted-foreground text-xs uppercase tracking-wider">
+                    City
+                  </p>
+                  <p className="font-medium">{app.city ?? "—"}</p>
                 </div>
                 <div className="sm:pl-4">
                   <p className="text-muted-foreground text-xs uppercase tracking-wider">

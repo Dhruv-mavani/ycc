@@ -3,6 +3,21 @@ import { ageSchema, genderSchema, phoneSchema } from "@/lib/validations/registra
 
 export const partnerTypeSchema = z.enum(["campus", "class", "classmate"]);
 
+export const PARTNER_CITIES = [
+  "Surat",
+  "Bardoli",
+  "Vyara",
+  "Mandvi",
+  "Valsad",
+  "Vadodara",
+  "Ahmedabad",
+  "Rajkot",
+  "Bharuch",
+  "Navsari",
+] as const;
+
+const citySchema = z.enum(PARTNER_CITIES, { message: "Select your city" });
+
 const partnerProgramFieldsSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(100),
   email: z
@@ -19,7 +34,10 @@ const partnerProgramFieldsSchema = z.object({
   // (rather than removed) so the admin edit dialog can still read/write
   // a handle on records that captured one before this changed.
   instagramHandle: z.string().trim().max(100).optional().or(z.literal("")),
-  collegeId: z.string().uuid("Select your college"),
+  collegeId: z.string().uuid("Select a valid college").optional().or(z.literal("")),
+  // Optional here so the admin can still save applications submitted before
+  // city was collected; the public application schema below requires it.
+  city: citySchema.optional(),
   referredBy: z.string().trim().max(150).optional(),
   agreedToTerms: z.boolean().refine((v) => v === true, {
     message: "You must agree to the Partner Program terms to continue",
@@ -32,6 +50,7 @@ const partnerProgramFieldsSchema = z.object({
 export const partnerProgramApplicationSchema = partnerProgramFieldsSchema
   .extend({
     partnerType: partnerTypeSchema,
+    city: citySchema,
     referredById: z.string().uuid().optional(),
     whatsappJoined: z.boolean().refine((v) => v === true, {
       message: "Join the WhatsApp channel to continue",

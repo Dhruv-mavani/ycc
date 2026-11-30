@@ -23,6 +23,7 @@ interface PartnerProgramApplication {
   referredByName: string | null;
   college_id: string | null;
   collegeName: string | null;
+  city: string | null;
   created_at: string;
 }
 
