@@ -353,7 +353,7 @@ export default async function EventDetailPage({
                               Tournament Starts
                             </p>
                             <p className="text-xl sm:text-2xl font-bold text-slate-900">
-                              5th November 2026
+                              11th December 2026
                             </p>
                           </div>
                           <p className="pt-4 border-t border-amber-200/70 text-sm leading-relaxed text-amber-900/80">
