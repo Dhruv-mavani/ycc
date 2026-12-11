@@ -36,7 +36,7 @@ export default async function RegisterPage({
         .maybeSingle(),
       supabase
         .from("colleges")
-        .select("id, name, initials")
+        .select("id, name, initials, city")
         .eq("is_public", true)
         .order("name"),
       supabase

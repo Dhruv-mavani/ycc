@@ -1,8 +1,10 @@
 "use client";
 
+import { CitySelect, CollegePlaceholder } from "@/components/registration/city-field";
+import { collegesInCity, individualCollegeId, type CityCollege } from "@/lib/cities";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -31,12 +33,6 @@ import {
 import { RazorpayCheckoutButton } from "@/components/registration/razorpay-checkout-button";
 import { GoGoaGoneTermsContent } from "@/components/registration/go-goa-gone-terms-content";
 
-interface CollegeOption {
-  id: string;
-  name: string;
-  initials: string;
-}
-
 interface PromotionalPartnerOption {
   id: string;
   code: string | null;
@@ -62,7 +58,7 @@ export function GoGoaGoneIndividualForm({
   /** Skips online payment — the registration confirms immediately. */
   payAtVenue?: boolean;
   gstExempt?: boolean;
-  colleges: CollegeOption[];
+  colleges: CityCollege[];
   promotionalPartners: PromotionalPartnerOption[];
 }) {
   const router = useRouter();
@@ -93,6 +89,7 @@ export function GoGoaGoneIndividualForm({
     control,
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<SelfIndividualRegistrationInput>({
     resolver: zodResolver(selfIndividualRegistrationSchema),
@@ -106,6 +103,14 @@ export function GoGoaGoneIndividualForm({
       referredByPromotionalPartnerId: "",
     },
   });
+
+  const city = useWatch({ control, name: "city" });
+  const cityColleges = collegesInCity(colleges, city);
+  const individualId = individualCollegeId(colleges);
+
+  function selectCity(next: string) {
+    setValue("collegeId", collegesInCity(colleges, next).length === 0 ? individualCollegeId(colleges) : "");
+  }
 
   async function onSubmit(values: SelfIndividualRegistrationInput) {
     try {
@@ -192,7 +197,25 @@ export function GoGoaGoneIndividualForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => (
+                <CitySelect
+                  value={field.value}
+                  onChange={(c) => {
+                    field.onChange(c);
+                    selectCity(c);
+                  }}
+                />
+              )}
+            />
+          </Field>
           <Field label="College" error={errors.collegeId?.message}>
+            {cityColleges.length === 0 ? (
+              <CollegePlaceholder city={city} />
+            ) : (
             <Controller
               control={control}
               name="collegeId"
@@ -202,13 +225,14 @@ export function GoGoaGoneIndividualForm({
                   onChange={(v) => field.onChange(v ?? "")}
                   placeholder="Search for your college..."
                   emptyText="No college matches — try a different search."
-                  options={colleges.map((c) => ({
+                  options={[...cityColleges, ...colleges.filter((c) => c.id === individualId)].map((c) => ({
                     value: c.id,
                     label: `${c.initials}  •  ${c.name}`,
                   }))}
                 />
               )}
             />
+            )}
           </Field>
 
           <Field label="Full name" error={errors.name?.message}>

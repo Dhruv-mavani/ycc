@@ -58,6 +58,7 @@ export async function POST(request: Request) {
       age: input.age,
       gender: input.gender,
       school_id: input.schoolId || null,
+      city: input.city,
       code,
     })
     .select("id")

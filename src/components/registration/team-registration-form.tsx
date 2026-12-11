@@ -1,7 +1,8 @@
 "use client";
 
+import { CitySelect } from "@/components/registration/city-field";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Search, Loader2 } from "lucide-react";
@@ -81,6 +82,7 @@ export function TeamRegistrationForm({
     register,
     handleSubmit,
     setValue,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<TeamRegistrationInput>({
     resolver: zodResolver(teamRegistrationSchema),
@@ -315,6 +317,14 @@ export function TeamRegistrationForm({
               ) : null}
             </Field>
           ) : null}
+
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => <CitySelect value={field.value} onChange={field.onChange} />}
+            />
+          </Field>
 
           <Field label="Team name" error={errors.teamName?.message}>
             <Input {...register("teamName")} placeholder="e.g. CK Strikers" />

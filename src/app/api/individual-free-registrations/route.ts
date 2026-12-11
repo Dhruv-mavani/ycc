@@ -52,6 +52,7 @@ export async function POST(request: Request) {
     .insert({
       event_id: input.eventId,
       college_id: input.collegeId || null,
+      city: input.city,
       name: input.name,
       whatsapp: input.whatsapp,
       email: input.email || null,

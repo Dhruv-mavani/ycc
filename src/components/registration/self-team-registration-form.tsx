@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Plus, X, Loader2 } from "lucide-react";
@@ -29,13 +29,9 @@ import {
   type TeamRegistrationInput,
 } from "@/lib/validations/registration";
 import { RazorpayCheckoutButton } from "@/components/registration/razorpay-checkout-button";
+import { CitySelect, CollegePlaceholder } from "@/components/registration/city-field";
+import { collegesInCity, individualCollegeId, type CityCollege } from "@/lib/cities";
 import { BoxCricketTermsContent } from "@/components/registration/box-cricket-terms-content";
-
-interface CollegeOption {
-  id: string;
-  name: string;
-  initials: string;
-}
 
 /**
  * Open, no-referral registration for events that don't require going
@@ -74,7 +70,7 @@ export function SelfTeamRegistrationForm({
    * optional in teamRegistrationSchema (defaults to "" in RHF), so this
    * is a pure UI change — no schema/submission changes needed. */
   hideEmailField?: boolean;
-  colleges: CollegeOption[];
+  colleges: CityCollege[];
 }) {
   const router = useRouter();
   const [redirecting, setRedirecting] = useState(false);
@@ -102,16 +98,9 @@ export function SelfTeamRegistrationForm({
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [notFromCollege, setNotFromCollege] = useState(false);
-  // Pre-existing catch-all college row (see the seed data) used for teams
-  // with no college affiliation — checking "Not from college?" just
-  // selects it for them instead of making them search it out by hand.
-  const individualCollege = colleges.find(
-    (c) => c.name.trim().toLowerCase() === "individual",
-  );
-
   function toggleNotFromCollege(checked: boolean) {
     setNotFromCollege(checked);
-    setValue("collegeId", checked ? (individualCollege?.id ?? "") : "", {
+    setValue("collegeId", checked ? individualCollegeId(colleges) : "", {
       shouldValidate: true,
     });
   }
@@ -135,6 +124,16 @@ export function SelfTeamRegistrationForm({
   });
 
   const seatsAvailable = maxTeamSize - 1; // one seat is always the captain
+
+  const city = useWatch({ control, name: "city" });
+  const cityColleges = collegesInCity(colleges, city);
+  const cityHasNoColleges = !!city && cityColleges.length === 0;
+
+  // A city with no colleges yet registers under the catch-all "Individual".
+  function selectCity(next: string) {
+    const none = collegesInCity(colleges, next).length === 0;
+    setValue("collegeId", none || notFromCollege ? individualCollegeId(colleges) : "");
+  }
 
   function syncPlayers(name: string, phone: string, extras: string[]) {
     setValue(
@@ -285,7 +284,27 @@ export function SelfTeamRegistrationForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {notFromCollege ? null : (
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => (
+                <CitySelect
+                  value={field.value}
+                  onChange={(c) => {
+                    field.onChange(c);
+                    selectCity(c);
+                  }}
+                />
+              )}
+            />
+          </Field>
+
+          {notFromCollege ? null : !city || cityHasNoColleges ? (
+            <Field label="College" error={errors.collegeId?.message}>
+              <CollegePlaceholder city={city} />
+            </Field>
+          ) : (
           <Field label="College" error={errors.collegeId?.message}>
             <Controller
               control={control}
@@ -296,14 +315,14 @@ export function SelfTeamRegistrationForm({
                   onChange={(v) => field.onChange(v ?? "")}
                   placeholder="Search for your college..."
                   emptyText="No college matches — try a different search."
-                  options={colleges.map((c) => ({ value: c.id, label: `${c.initials}\u00A0\u00A0•\u00A0\u00A0${c.name}` }))}
+                  options={cityColleges.map((c) => ({ value: c.id, label: `${c.initials}\u00A0\u00A0•\u00A0\u00A0${c.name}` }))}
                 />
               )}
             />
           </Field>
           )}
 
-          <div className="flex items-center gap-2">
+          <div className={cityHasNoColleges ? "hidden" : "flex items-center gap-2"}>
             <Checkbox
               id="notFromCollege"
               checked={notFromCollege}

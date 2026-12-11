@@ -25,6 +25,7 @@ export async function POST(request: Request) {
     const result = await createTeamRegistration(admin, {
       eventId: input.eventId,
       collegeId: input.collegeId,
+      city: input.city,
       teamName: input.teamName,
       captainEmail: input.captainEmail,
       players: input.players,
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
     const result = await createSelfIndividualRegistration(admin, {
       eventId: input.eventId,
       collegeId: input.collegeId,
+      city: input.city,
       name: input.name,
       phone: input.phone,
       email: input.email,
@@ -124,6 +126,7 @@ export async function POST(request: Request) {
     .insert({
       event_id: event.id,
       college_id: college.id,
+      city: input.city,
       type: "individual",
       team_name: null,
       captain_name: input.name,

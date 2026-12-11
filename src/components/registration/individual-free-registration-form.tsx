@@ -1,7 +1,9 @@
 "use client";
 
+import { CitySelect, CollegePlaceholder } from "@/components/registration/city-field";
+import { collegesInCity, individualCollegeId, type CityCollege } from "@/lib/cities";
 import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Download, Loader2 } from "lucide-react";
@@ -28,12 +30,6 @@ import {
   type IndividualFreeRegistrationInput,
 } from "@/lib/validations/registration";
 
-interface CollegeOption {
-  id: string;
-  name: string;
-  initials: string;
-}
-
 // Free, no-payment, individual (no team) registration — submitting
 // immediately produces a personalized certificate (code = first 4 letters
 // of the name + first 4 digits of the WhatsApp number), auto-downloaded
@@ -46,7 +42,7 @@ export function IndividualFreeRegistrationForm({
 }: {
   eventId: string;
   eventName: string;
-  colleges: CollegeOption[];
+  colleges: CityCollege[];
 }) {
   const [submitted, setSubmitted] = useState<{
     registrationId: string;
@@ -59,6 +55,7 @@ export function IndividualFreeRegistrationForm({
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<IndividualFreeRegistrationInput>({
     resolver: zodResolver(individualFreeRegistrationSchema),
@@ -72,6 +69,14 @@ export function IndividualFreeRegistrationForm({
       collegeId: "",
     },
   });
+
+  const city = useWatch({ control, name: "city" });
+  const cityColleges = collegesInCity(colleges, city);
+  const individualId = individualCollegeId(colleges);
+
+  function selectCity(next: string) {
+    setValue("collegeId", collegesInCity(colleges, next).length === 0 ? "" : "");
+  }
 
   async function downloadCertificate(id: string) {
     setDownloading(true);
@@ -170,7 +175,25 @@ export function IndividualFreeRegistrationForm({
           <CardDescription>Free entry — no payment required</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => (
+                <CitySelect
+                  value={field.value}
+                  onChange={(c) => {
+                    field.onChange(c);
+                    selectCity(c);
+                  }}
+                />
+              )}
+            />
+          </Field>
           <Field label="College" error={errors.collegeId?.message}>
+            {cityColleges.length === 0 ? (
+              <CollegePlaceholder city={city} />
+            ) : (
             <Controller
               control={control}
               name="collegeId"
@@ -180,10 +203,11 @@ export function IndividualFreeRegistrationForm({
                   onChange={(v) => field.onChange(v ?? "")}
                   placeholder="Search for your college..."
                   emptyText="No college matches — try a different search."
-                  options={colleges.map((c) => ({ value: c.id, label: `${c.initials}\u00A0\u00A0•\u00A0\u00A0${c.name}` }))}
+                  options={[...cityColleges, ...colleges.filter((c) => c.id === individualId)].map((c) => ({ value: c.id, label: `${c.initials}\u00A0\u00A0•\u00A0\u00A0${c.name}` }))}
                 />
               )}
             />
+            )}
           </Field>
 
           <Field label="Name" error={errors.name?.message}>

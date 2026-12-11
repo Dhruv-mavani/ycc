@@ -13,6 +13,7 @@ const SELF_INDIVIDUAL_EVENT_SLUGS: readonly string[] = KISMAT_KE_KHILADI_SLUGS;
 export interface CreateSelfIndividualRegistrationInput {
   eventId: string;
   collegeId: string;
+  city: string;
   name: string;
   phone: string;
   email?: string | null;
@@ -102,6 +103,7 @@ export async function createSelfIndividualRegistration(
     .insert({
       event_id: event.id,
       college_id: college.id,
+      city: input.city,
       type: "individual",
       team_name: null,
       captain_name: input.name,

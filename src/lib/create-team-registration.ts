@@ -7,6 +7,7 @@ import { isRazorpayEnabled } from "@/lib/app-settings";
 export interface CreateTeamRegistrationInput {
   eventId: string;
   collegeId: string;
+  city: string;
   teamName: string;
   captainEmail?: string | null;
   players: { name: string; phone?: string }[];
@@ -166,6 +167,7 @@ export async function createTeamRegistration(
     .insert({
       event_id: event.id,
       college_id: college.id,
+      city: input.city,
       type: "team",
       team_name: input.teamName,
       captain_name: primaryContact.name,

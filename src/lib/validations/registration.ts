@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REGISTRATION_CITIES } from "@/lib/cities";
 
 export const phoneSchema = z
   .string()
@@ -21,6 +22,8 @@ export const emailSchema = z
   .email("Enter a valid email address")
   .max(200);
 
+export const citySchema = z.enum(REGISTRATION_CITIES, { message: "Select your city" });
+
 export const playerSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(100),
   // Optional so a self-registering captain can add teammates by name only —
@@ -32,6 +35,7 @@ export const playerSchema = z.object({
 export const teamRegistrationSchema = z.object({
   type: z.literal("team"),
   eventId: z.string().uuid(),
+  city: citySchema,
   collegeId: z.string().uuid({ message: "Select your college" }),
   teamName: z.string().trim().min(2, "Team name is too short").max(100),
   // .or(z.literal("")) matches schoolRegistrationSchema's email below — an
@@ -55,6 +59,7 @@ export const teamRegistrationSchema = z.object({
 export const individualRegistrationSchema = z.object({
   type: z.literal("individual"),
   eventId: z.string().uuid(),
+  city: citySchema,
   collegeId: z.string().uuid({ message: "Select your college" }),
   name: z.string().trim().min(2, "Name is too short").max(100),
   phone: phoneSchema,
@@ -74,6 +79,7 @@ export const individualRegistrationSchema = z.object({
 export const selfIndividualRegistrationSchema = z.object({
   type: z.literal("self_individual"),
   eventId: z.string().uuid(),
+  city: citySchema,
   collegeId: z.string().uuid({ message: "Select your college" }),
   name: z.string().trim().min(2, "Name is too short").max(100),
   phone: phoneSchema,
@@ -105,6 +111,7 @@ export const schoolRegistrationSchema = z.object({
   age: ageSchema,
   gender: genderSchema,
   schoolId: z.string().uuid().optional().or(z.literal("")),
+  city: citySchema,
 });
 
 // Accepts either the WhatsApp number registered with or the personalized
@@ -124,6 +131,7 @@ export const individualFreeRegistrationSchema = z.object({
   email: emailSchema.optional().or(z.literal("")),
   age: ageSchema,
   gender: genderSchema,
+  city: citySchema,
   collegeId: z.string().uuid().optional().or(z.literal("")),
 });
 

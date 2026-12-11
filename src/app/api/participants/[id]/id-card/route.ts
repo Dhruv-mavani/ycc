@@ -29,7 +29,7 @@ export async function GET(
 
   const { data: registration, error: regError } = await admin
     .from("registrations")
-    .select("event_id, college_id, status, team_name")
+    .select("event_id, college_id, status, team_name, city")
     .eq("id", participant.registration_id)
     .eq("status", "confirmed")
     .single();
@@ -63,14 +63,14 @@ export async function GET(
       ? await renderQuizIdCardPdf({
           playerName: participant.name,
           collegeName: college.name,
-          city: college.city,
+          city: registration.city ?? college.city,
           uniqueId: participant.unique_id,
           qrDataUrl,
         })
       : await renderBoxCricketIdCardPdf({
           playerName: participant.name,
           collegeName: college.name,
-          city: college.city,
+          city: registration.city ?? college.city,
           uniqueId: participant.unique_id,
           qrDataUrl,
           teamName: registration.team_name,

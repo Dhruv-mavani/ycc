@@ -77,8 +77,10 @@ export interface Database {
           school_id: string | null;
           code: string;
           created_at: string;
+          city: string | null;
         };
         Insert: {
+          city?: string | null;
           id?: string;
           event_id: string;
           name: string;
@@ -111,8 +113,10 @@ export interface Database {
           attendance_marked_by: string | null;
           attendance_marked_at: string | null;
           created_at: string;
+          city: string | null;
         };
         Insert: {
+          city?: string | null;
           id?: string;
           event_id: string;
           college_id?: string | null;
@@ -199,8 +203,10 @@ export interface Database {
           referred_by_promotional_partner_id: string | null;
           created_at: string;
           updated_at: string;
+          city: string | null;
         };
         Insert: {
+          city?: string | null;
           id?: string;
           event_id: string;
           college_id: string;

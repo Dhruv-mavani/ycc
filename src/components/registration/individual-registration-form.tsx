@@ -1,7 +1,9 @@
 "use client";
 
+import { CitySelect, CollegePlaceholder } from "@/components/registration/city-field";
+import { collegesInCity, individualCollegeId, type CityCollege } from "@/lib/cities";
 import { useState } from "react";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
@@ -46,7 +48,7 @@ export function IndividualRegistrationForm({
   eventId: string;
   eventName: string;
   feePaise: number;
-  colleges: { id: string; name: string; initials: string }[];
+  colleges: CityCollege[];
   partnerOptions: PartnerOption[];
 }) {
   const [submitted, setSubmitted] = useState<{
@@ -56,13 +58,13 @@ export function IndividualRegistrationForm({
     phone: string;
   } | null>(null);
 
-  const individualOption = colleges.find((c) => c.name === "Individual");
-  const collegeOptions = colleges.filter((c) => c.name !== "Individual");
+  const individualId = individualCollegeId(colleges);
 
   const {
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<IndividualRegistrationInput>({
     resolver: zodResolver(individualRegistrationSchema),
@@ -75,6 +77,13 @@ export function IndividualRegistrationForm({
       referredByPartnerId: "",
     },
   });
+
+  const city = useWatch({ control, name: "city" });
+  const cityColleges = collegesInCity(colleges, city);
+
+  function selectCity(next: string) {
+    setValue("collegeId", collegesInCity(colleges, next).length === 0 ? individualId : "");
+  }
 
   async function onSubmit(values: IndividualRegistrationInput) {
     try {
@@ -148,30 +157,44 @@ export function IndividualRegistrationForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Field label="College" error={errors.collegeId?.message}>
+          <Field label="City" error={errors.city?.message}>
             <Controller
               control={control}
-              name="collegeId"
+              name="city"
               render={({ field }) => (
-                <SearchableSelect
+                <CitySelect
                   value={field.value}
-                  onChange={(v) => field.onChange(v ?? "")}
-                  placeholder="Search for your college..."
-                  emptyText="No college matches — try a different search."
-                  options={[
-                    ...collegeOptions.map((c) => ({ value: c.id, label: `${c.initials}\u00A0\u00A0•\u00A0\u00A0${c.name}` })),
-                    ...(individualOption
-                      ? [
-                          {
-                            value: individualOption.id,
-                            label: "Not from a college (Individual)",
-                          },
-                        ]
-                      : []),
-                  ]}
+                  onChange={(c) => {
+                    field.onChange(c);
+                    selectCity(c);
+                  }}
                 />
               )}
             />
+          </Field>
+          <Field label="College" error={errors.collegeId?.message}>
+            {cityColleges.length === 0 ? (
+              <CollegePlaceholder city={city} />
+            ) : (
+              <Controller
+                control={control}
+                name="collegeId"
+                render={({ field }) => (
+                  <SearchableSelect
+                    value={field.value}
+                    onChange={(v) => field.onChange(v ?? "")}
+                    placeholder="Search for your college..."
+                    emptyText="No college matches — try a different search."
+                    options={[
+                      ...cityColleges.map((c) => ({ value: c.id, label: `${c.initials}\u00A0\u00A0•\u00A0\u00A0${c.name}` })),
+                      ...(individualId
+                        ? [{ value: individualId, label: "Not from a college (Individual)" }]
+                        : []),
+                    ]}
+                  />
+                )}
+              />
+            )}
           </Field>
           <Field label="Full name" error={errors.name?.message}>
             <Input {...register("name")} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { CitySelect } from "@/components/registration/city-field";
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -171,6 +172,14 @@ export function SchoolRegistrationForm({
           <CardDescription>Free entry — no payment required</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <Field label="City" error={errors.city?.message}>
+            <Controller
+              control={control}
+              name="city"
+              render={({ field }) => <CitySelect value={field.value} onChange={field.onChange} />}
+            />
+          </Field>
+
           <Field label="Name" error={errors.name?.message}>
             <Input {...register("name")} placeholder="Your full name" />
           </Field>

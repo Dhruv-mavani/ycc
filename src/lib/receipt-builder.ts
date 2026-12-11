@@ -105,7 +105,7 @@ export async function buildReceiptPdf(
     // registration-type plumbing it originally rode in on.
     eventType: event.slug === "kaun-banega-lakhpati" ? "quiz" : event.type,
     collegeName: college.name,
-    collegeCity: college.city,
+    collegeCity: registration.city ?? college.city,
     teamName: registration.team_name,
     type: registration.type,
     basePaise: event.fee_paise,
