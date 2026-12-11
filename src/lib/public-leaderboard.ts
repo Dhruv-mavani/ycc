@@ -55,39 +55,59 @@ export interface LevelUpWinnerRow {
 const QUIZ_LEADERBOARD_LIMIT = 50;
 const LEVEL_UP_LEADERBOARD_LIMIT = 10;
 
-async function getQuizStyleLeaderboardUncached(
+/** Everyone's ranking, best first. `playerKey` identifies a player
+ * server-side only — never send it to the browser. */
+type RankedQuizRow = QuizLeaderboardRow & { playerKey: string };
+
+// Supabase returns at most 1,000 rows per request, so read in pages — without
+// this, every play after the first 1,000 would silently never be ranked.
+const PAGE_SIZE = 1000;
+
+async function rankQuizPlayersUncached(
   gameSlug: "quiz-champion" | "kaun-banega-lakhpati",
-): Promise<QuizLeaderboardRow[]> {
+  since?: string,
+): Promise<RankedQuizRow[]> {
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("game_plays")
-    .select("source, player_ref_id, player_name, team_label, detail, created_at")
-    .eq("game_slug", gameSlug)
-    .order("created_at", { ascending: true });
 
   // Rows arrive oldest-first, so only overwriting on a strictly higher
   // score keeps each player's best result with the earliest-reached
   // instance of that score as the natural tiebreak.
-  const bestByPlayer = new Map<string, QuizLeaderboardRow>();
-  for (const r of data ?? []) {
-    const source = r.source as GameTeamSource;
-    if (isUnlimitedTestPlayer(source, r.player_ref_id)) continue;
-    const detail = r.detail as { questionsCorrect?: number; totalQuestions?: number } | null;
-    const questionsCorrect = detail?.questionsCorrect ?? 0;
-    const totalQuestions = detail?.totalQuestions ?? 15;
-    const key = `${source}:${r.player_ref_id}`;
-    const existing = bestByPlayer.get(key);
-    if (!existing || questionsCorrect > existing.questionsCorrect) {
-      bestByPlayer.set(key, {
-        rank: 0,
-        playerName: r.player_name,
-        teamLabel: r.team_label,
-        source,
-        questionsCorrect,
-        totalQuestions,
-        createdAt: r.created_at,
-      });
+  const bestByPlayer = new Map<string, RankedQuizRow>();
+  for (let from = 0; ; from += PAGE_SIZE) {
+    let query = admin
+      .from("game_plays")
+      .select("source, player_ref_id, player_name, team_label, detail, created_at")
+      .eq("game_slug", gameSlug);
+    if (since) query = query.gte("created_at", since);
+    const { data, error } = await query
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    // Throw rather than cache a partial board.
+    if (error) throw error;
+
+    for (const r of data ?? []) {
+      const source = r.source as GameTeamSource;
+      if (isUnlimitedTestPlayer(source, r.player_ref_id)) continue;
+      const detail = r.detail as { questionsCorrect?: number; totalQuestions?: number } | null;
+      const questionsCorrect = detail?.questionsCorrect ?? 0;
+      const totalQuestions = detail?.totalQuestions ?? 15;
+      const playerKey = `${source}:${r.player_ref_id}`;
+      const existing = bestByPlayer.get(playerKey);
+      if (!existing || questionsCorrect > existing.questionsCorrect) {
+        bestByPlayer.set(playerKey, {
+          rank: 0,
+          playerKey,
+          playerName: r.player_name,
+          teamLabel: r.team_label,
+          source,
+          questionsCorrect,
+          totalQuestions,
+          createdAt: r.created_at,
+        });
+      }
     }
+    if ((data?.length ?? 0) < PAGE_SIZE) break;
   }
 
   return [...bestByPlayer.values()]
@@ -96,8 +116,17 @@ async function getQuizStyleLeaderboardUncached(
         ? b.questionsCorrect - a.questionsCorrect
         : a.createdAt.localeCompare(b.createdAt),
     )
-    .slice(0, QUIZ_LEADERBOARD_LIMIT)
     .map((row, i) => ({ ...row, rank: i + 1 }));
+}
+
+function toPublicRow({ playerKey, ...row }: RankedQuizRow): QuizLeaderboardRow {
+  void playerKey;
+  return row;
+}
+
+/** Today's date in India, "YYYY-MM-DD". */
+function todayInIndia(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
 async function getMysteryBoxWinnersUncached(): Promise<WinnerRow[]> {
@@ -201,16 +230,35 @@ async function getLevelUpWinnersUncached(): Promise<LevelUpWinnerRow[]> {
 const CACHE_OPTS = { revalidate: 15, tags: ["game-plays"] };
 
 export const getQuizLeaderboard = unstable_cache(
-  () => getQuizStyleLeaderboardUncached("quiz-champion"),
+  async () =>
+    (await rankQuizPlayersUncached("quiz-champion")).slice(0, QUIZ_LEADERBOARD_LIMIT).map(toPublicRow),
   ["quiz-leaderboard"],
   CACHE_OPTS,
 );
 
-export const getLakhpatiLeaderboard = unstable_cache(
-  () => getQuizStyleLeaderboardUncached("kaun-banega-lakhpati"),
-  ["lakhpati-leaderboard"],
+// Kaun Banega Lakhpati ranks one India-time day at a time. The date is an
+// argument so it is part of the cache key and the board resets at midnight.
+const getLakhpatiDay = unstable_cache(
+  (day: string) => rankQuizPlayersUncached("kaun-banega-lakhpati", `${day}T00:00:00+05:30`),
+  ["lakhpati-leaderboard-day"],
   CACHE_OPTS,
 );
+
+/** Today's Top 50. */
+export async function getLakhpatiLeaderboard(): Promise<QuizLeaderboardRow[]> {
+  return (await getLakhpatiDay(todayInIndia())).slice(0, QUIZ_LEADERBOARD_LIMIT).map(toPublicRow);
+}
+
+/** Today's Top 50, how many played, and where one player stands (however low). */
+export async function getLakhpatiStandings(playerKey?: string) {
+  const all = await getLakhpatiDay(todayInIndia());
+  const mine = playerKey ? all.find((r) => r.playerKey === playerKey) : undefined;
+  return {
+    rows: all.slice(0, QUIZ_LEADERBOARD_LIMIT).map(toPublicRow),
+    total: all.length,
+    me: mine ? toPublicRow(mine) : null,
+  };
+}
 
 export const getMysteryBoxWinners = unstable_cache(
   getMysteryBoxWinnersUncached,

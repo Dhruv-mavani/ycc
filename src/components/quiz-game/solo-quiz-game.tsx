@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { TeamPlayerGate, type GameIdentifier, type GameTeamSelection } from "@/components/games/team-player-gate";
 import { QUIZ_LANGUAGES, QUIZ_UI_STRINGS, type QuizLang, type QuizUiStrings } from "@/lib/quiz-ui-strings";
+import { KblLeaderboardBoard } from "./kbl-leaderboard-board";
 
 // ---------------------------------------------------------------------------
 // Solo, self-serve quiz styled to match https://github.com/devxprite/kbc as
@@ -93,6 +94,10 @@ export interface QuizGameBranding {
   logoSrc?: string;
   /** Wider promo poster shown at the top of the start screen. */
   posterSrc?: string;
+  /** Use the show-styled KBC board on the end screen instead of the plain one. */
+  showStyleLeaderboard?: boolean;
+  /** The leaderboard covers today only and reports the player's own rank. */
+  dailyLeaderboard?: boolean;
 }
 
 export const QUIZ_CHAMPION_BRANDING: QuizGameBranding = {
@@ -108,6 +113,8 @@ export const KAUN_BANEGA_LAKHPATI_BRANDING: QuizGameBranding = {
   startUrl: "/api/games/lakhpati/start",
   leaderboardUrl: "/api/games/lakhpati-leaderboard",
   logoSrc: "/kaun-banega-lakhpati/logo_bgless.png",
+  showStyleLeaderboard: true,
+  dailyLeaderboard: true,
 };
 
 interface QuizQuestionView {
@@ -534,7 +541,7 @@ export function SoloQuizGame({ branding = QUIZ_CHAMPION_BRANDING }: { branding?:
         onRestart={() => dispatch({ type: "RESTART" })}
         muted={muted}
         onToggleMute={() => setMuted((m) => !m)}
-        me={selection ? { playerName: selection.playerName, teamLabel: selection.teamLabel } : null}
+        me={selection}
       />
     );
   }
@@ -751,6 +758,8 @@ function MuteButton({ muted, onToggle }: { muted: boolean; onToggle: () => void 
   );
 }
 
+type EndPlayer = Pick<GameTeamSelection, "source" | "playerRefId" | "playerName" | "teamLabel">;
+
 interface LeaderboardRow {
   rank: number;
   playerName: string;
@@ -797,7 +806,7 @@ function QuizLeaderboardWidget({ branding, t }: { branding: QuizGameBranding; t:
         <Trophy className="size-7 md:size-9" />
       </button>
 
-      <DialogShell open={open} onClose={() => setOpen(false)} title={t.leaderboardTitle(branding.title)}>
+      <DialogShell open={open} onClose={() => setOpen(false)} title={branding.dailyLeaderboard ? t.todayLeaderboardTitle : t.leaderboardTitle(branding.title)}>
         {loading ? (
           <div className="flex justify-center py-8">
             <Loader2 className="size-6 animate-spin text-white/70" />
@@ -868,17 +877,29 @@ function EndLeaderboard({
 }: {
   branding: QuizGameBranding;
   t: QuizUiStrings;
-  me: { playerName: string; teamLabel: string } | null;
+  me: EndPlayer | null;
 }) {
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
+  // Only sent by daily boards: the player's own standing and today's head count.
+  const [standing, setStanding] = useState<{ me: LeaderboardRow; total: number } | null>(null);
+  const url = me
+    ? `${branding.leaderboardUrl}?${new URLSearchParams({ source: me.source, player: me.playerRefId })}`
+    : branding.leaderboardUrl;
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
-        const res = await fetch(branding.leaderboardUrl, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store" });
         const data = await res.json().catch(() => null);
-        if (!cancelled) setRows(Array.isArray(data?.rows) ? data.rows : []);
+        if (cancelled) return;
+        // A failed refresh keeps whatever is already on screen.
+        if (!Array.isArray(data?.rows)) {
+          setRows((prev) => prev ?? []);
+          return;
+        }
+        setRows(data.rows);
+        setStanding(data.me ? { me: data.me, total: data.total } : null);
       } catch {
         if (!cancelled) setRows((prev) => prev ?? []);
       }
@@ -889,19 +910,38 @@ function EndLeaderboard({
       cancelled = true;
       clearInterval(id);
     };
-  }, [branding.leaderboardUrl]);
+  }, [url]);
 
   const top = rows ? rows.slice(0, 10) : [];
-  const mineBelow =
-    me && rows
-      ? rows.slice(10).find((r) => r.playerName === me.playerName && r.teamLabel === me.teamLabel)
-      : undefined;
+  const isMine = (r: LeaderboardRow) =>
+    standing
+      ? r.rank === standing.me.rank
+      : !!me && r.playerName === me.playerName && r.teamLabel === me.teamLabel;
+  const mine = standing?.me ?? rows?.find(isMine);
+  const mineBelow = mine && mine.rank > 10 ? mine : undefined;
+  const title = branding.dailyLeaderboard ? t.todayLeaderboardTitle : t.leaderboardTitle(branding.title);
+  const rankText = standing ? t.yourRank(standing.me.rank, standing.total) : undefined;
+
+  if (branding.showStyleLeaderboard) {
+    return (
+      <KblLeaderboardBoard
+        logoSrc={branding.logoSrc}
+        title={title}
+        rankText={rankText}
+        emptyText={t.leaderboardEmpty}
+        linkText={t.leaderboardFooterLink}
+        rows={rows === null ? null : top}
+        mineBelow={mineBelow}
+        isMine={isMine}
+      />
+    );
+  }
 
   return (
     <div className="mt-8 w-full max-w-md rounded-2xl border border-violet-500/60 bg-violet-950/60 p-4 text-left">
       <h2 className="mb-3 flex items-center justify-center gap-2 text-center text-base font-bold">
         <Trophy className="size-5 text-amber-300" />
-        {t.leaderboardTitle(branding.title)}
+        {title}
       </h2>
       {rows === null ? (
         <div className="flex justify-center py-6">
@@ -1072,7 +1112,7 @@ function EndScreen({
 }: {
   branding: QuizGameBranding;
   t: QuizUiStrings;
-  me: { playerName: string; teamLabel: string } | null;
+  me: EndPlayer | null;
   phase: "won" | "lost";
   questionsCorrect: number;
   totalQuestions: number;

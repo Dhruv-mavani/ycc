@@ -82,7 +82,7 @@ export default async function LeaderboardPage() {
         <div className="space-y-8">
           <QuizStyleLeaderboardCard title="Quiz Champion" rows={quizRows} />
 
-          <QuizStyleLeaderboardCard title="Kaun Banega Lakhpati" rows={lakhpatiRows} />
+          <QuizStyleLeaderboardCard title="Kaun Banega Lakhpati — Today" rows={lakhpatiRows} />
 
           <WinnersCard
             title="Mystery Box"

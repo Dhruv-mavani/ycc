@@ -49,6 +49,8 @@ export interface QuizUiStrings {
   lostMessage: (questionsCorrect: number) => string;
   correctAnswerLabel: string;
   leaderboardTitle: (title: string) => string;
+  todayLeaderboardTitle: string;
+  yourRank: (rank: number, total: number) => string;
   leaderboardEmpty: string;
   leaderboardFooterLink: string;
   audiencePollResultsTitle: string;
@@ -88,6 +90,8 @@ export const QUIZ_UI_STRINGS: Record<QuizLang, QuizUiStrings> = {
       `That one was wrong — got ${questionsCorrect} question${questionsCorrect === 1 ? "" : "s"} correct.`,
     correctAnswerLabel: "Correct answer:",
     leaderboardTitle: (title) => `${title} Leaderboard`,
+    todayLeaderboardTitle: "Today's Leaderboard",
+    yourRank: (rank, total) => `You are #${rank.toLocaleString("en-IN")} of ${total.toLocaleString("en-IN")} today`,
     leaderboardEmpty: "No one's cracked the top of the leaderboard yet — be the first!",
     leaderboardFooterLink: "View full leaderboard (+ Mystery Box & Kismat Ke Khiladi winners) ↗",
     audiencePollResultsTitle: "Audience Poll Results",
@@ -133,6 +137,8 @@ export const QUIZ_UI_STRINGS: Record<QuizLang, QuizUiStrings> = {
     lostMessage: (questionsCorrect) => `यह जवाब गलत था — आपने ${questionsCorrect} सवाल सही किए।`,
     correctAnswerLabel: "सही जवाब:",
     leaderboardTitle: (title) => `${title} लीडरबोर्ड`,
+    todayLeaderboardTitle: "आज का लीडरबोर्ड",
+    yourRank: (rank, total) => `आज ${total.toLocaleString("en-IN")} खिलाड़ियों में आपका स्थान #${rank.toLocaleString("en-IN")} है`,
     leaderboardEmpty: "अभी तक लीडरबोर्ड में कोई टॉप नहीं है — सबसे पहले आप बनें!",
     leaderboardFooterLink: "पूरा लीडरबोर्ड देखें (+ मिस्ट्री बॉक्स और किस्मत के खिलाड़ी के विजेता) ↗",
     audiencePollResultsTitle: "ऑडियंस पोल नतीजे",
@@ -178,6 +184,8 @@ export const QUIZ_UI_STRINGS: Record<QuizLang, QuizUiStrings> = {
     lostMessage: (questionsCorrect) => `આ જવાબ ખોટો હતો — તમે ${questionsCorrect} સવાલ સાચા કર્યા.`,
     correctAnswerLabel: "સાચો જવાબ:",
     leaderboardTitle: (title) => `${title} લીડરબોર્ડ`,
+    todayLeaderboardTitle: "આજનું લીડરબોર્ડ",
+    yourRank: (rank, total) => `આજે ${total.toLocaleString("en-IN")} ખેલાડીઓમાં તમારો ક્રમ #${rank.toLocaleString("en-IN")} છે`,
     leaderboardEmpty: "હજુ સુધી કોઈ લીડરબોર્ડની ટોચ પર નથી — સૌથી પહેલા તમે બનો!",
     leaderboardFooterLink: "સંપૂર્ણ લીડરબોર્ડ જુઓ (+ મિસ્ટરી બોક્સ અને કિસ્મત કે ખિલાડી ના વિજેતાઓ) ↗",
     audiencePollResultsTitle: "ઓડિયન્સ પોલ પરિણામો",
