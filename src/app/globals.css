@@ -456,3 +456,9 @@
     yuvan-orb-spin 1.5s linear infinite,
     yuvan-orb-pulse 1.7s ease-in-out infinite;
 }
+
+/* Gentle float for the country chapter logos on the home page */
+@keyframes logo-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}

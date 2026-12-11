@@ -355,6 +355,26 @@ export default function HomePage() {
                   ))}
                 </div>
               </div>
+
+              {/* Country chapter logos */}
+              <div className="relative z-10 mt-8 min-[400px]:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 min-[400px]:gap-4">
+                {[
+                  { src: "/brand/ycc-usa.png", alt: "YCC USA", width: 1200, height: 263 },
+                  { src: "/brand/ycc-canada-v2.png", alt: "YCC Canada", width: 1200, height: 252 },
+                ].map((logo, i) => (
+                  <div key={logo.src} className="flex items-center justify-center py-3">
+                    <Image
+                      src={logo.src}
+                      alt={logo.alt}
+                      width={logo.width}
+                      height={logo.height}
+                      sizes="(min-width: 640px) 440px, 90vw"
+                      className="h-auto w-full max-w-md drop-shadow-md motion-safe:animate-[logo-float_4s_ease-in-out_infinite]"
+                      style={{ animationDelay: `${i * -2}s` }}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
