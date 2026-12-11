@@ -19,7 +19,7 @@ function formatRupees(paise: number) {
 // default OG image (see root layout) when an event has none of its own.
 function posterFor(slug: string): string | undefined {
   if (isKismatKeKhiladiEvent(slug)) return "/go-goa-gone/golden-emblem.png";
-  if (slug === "cricket-championship-2026") return "/box-cricket/poster-1200.png";
+  if (slug === "cricket-championship-2026") return "/box-cricket/poster-1300.png";
   if (slug === "ycc-jackpot-heist") return "/jackpot-heist/poster.png";
   return undefined;
 }
@@ -329,7 +329,7 @@ export default async function EventDetailPage({
                         <Image
                           src={
                             isBoxCricket
-                              ? "/box-cricket/poster-1200.png"
+                              ? "/box-cricket/poster-1300.png"
                               : isKaunBanegaLakhpati
                                 ? "/ycc_quiz_banner1.png"
                                 : "/jackpot-heist/poster.png"
