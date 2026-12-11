@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "crypto";
+import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lookupGameTeamById, getPlayStatus, maxPlaysFor, isUnlimitedTestPlayer, type GameTeamSource, type GameSlug } from "@/lib/game-plays";
 import {
@@ -223,6 +224,10 @@ async function recordQuizResult(
   });
 
   if (error) return { ok: false, error: "Could not record play" };
+  // Expire the cached public leaderboards right away so the player's own
+  // result is on the end screen's live leaderboard straight after they
+  // finish, instead of up to 15s later (the cache's normal revalidate).
+  revalidateTag("game-plays", { expire: 0 });
   return { ok: true };
 }
 

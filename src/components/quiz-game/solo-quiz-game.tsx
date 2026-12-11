@@ -534,6 +534,7 @@ export function SoloQuizGame({ branding = QUIZ_CHAMPION_BRANDING }: { branding?:
         onRestart={() => dispatch({ type: "RESTART" })}
         muted={muted}
         onToggleMute={() => setMuted((m) => !m)}
+        me={selection ? { playerName: selection.playerName, teamLabel: selection.teamLabel } : null}
       />
     );
   }
@@ -805,23 +806,7 @@ function QuizLeaderboardWidget({ branding, t }: { branding: QuizGameBranding; t:
           <p className="py-6 text-center text-sm text-white/70">{t.leaderboardEmpty}</p>
         ) : (
           <div className="max-h-[60vh] space-y-1.5 overflow-y-auto pr-1">
-            {rows.map((r) => (
-              <div
-                key={r.rank}
-                className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm"
-              >
-                <span className="flex items-center gap-2 truncate">
-                  <span className="w-5 shrink-0 text-right font-bold text-amber-300">{r.rank}</span>
-                  <span className="truncate">
-                    {r.playerName}{" "}
-                    <span className="text-white/50">— {r.teamLabel}</span>
-                  </span>
-                </span>
-                <span className="shrink-0 font-semibold text-white/90">
-                  {r.questionsCorrect}/{r.totalQuestions}
-                </span>
-              </div>
-            ))}
+            <LeaderboardRows rows={rows} />
           </div>
         )}
         <a
@@ -834,6 +819,116 @@ function QuizLeaderboardWidget({ branding, t }: { branding: QuizGameBranding; t:
         </a>
       </DialogShell>
     </>
+  );
+}
+
+function LeaderboardRows({
+  rows,
+  me,
+}: {
+  rows: LeaderboardRow[];
+  me?: { playerName: string; teamLabel: string } | null;
+}) {
+  return (
+    <>
+      {rows.map((r) => {
+        const mine = !!me && r.playerName === me.playerName && r.teamLabel === me.teamLabel;
+        return (
+          <div
+            key={r.rank}
+            className={`flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm ${
+              mine ? "border-amber-300 bg-amber-300/15" : "border-white/10 bg-white/5"
+            }`}
+          >
+            <span className="flex items-center gap-2 truncate">
+              <span className="w-5 shrink-0 text-right font-bold text-amber-300">{r.rank}</span>
+              <span className="truncate">
+                {r.playerName} <span className="text-white/50">— {r.teamLabel}</span>
+              </span>
+            </span>
+            <span className="shrink-0 font-semibold text-white/90">
+              {r.questionsCorrect}/{r.totalQuestions}
+            </span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+// Inline live leaderboard shown straight after a run ends (no tap needed).
+// Fetches on mount and keeps refreshing while the end screen is open, so
+// the player sees their own result land and others' results move the board.
+// Shows the Top 10, plus the player's own row if they're ranked lower.
+const END_LEADERBOARD_REFRESH_MS = 10_000;
+function EndLeaderboard({
+  branding,
+  t,
+  me,
+}: {
+  branding: QuizGameBranding;
+  t: QuizUiStrings;
+  me: { playerName: string; teamLabel: string } | null;
+}) {
+  const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const res = await fetch(branding.leaderboardUrl, { cache: "no-store" });
+        const data = await res.json().catch(() => null);
+        if (!cancelled) setRows(Array.isArray(data?.rows) ? data.rows : []);
+      } catch {
+        if (!cancelled) setRows((prev) => prev ?? []);
+      }
+    }
+    void load();
+    const id = setInterval(() => void load(), END_LEADERBOARD_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [branding.leaderboardUrl]);
+
+  const top = rows ? rows.slice(0, 10) : [];
+  const mineBelow =
+    me && rows
+      ? rows.slice(10).find((r) => r.playerName === me.playerName && r.teamLabel === me.teamLabel)
+      : undefined;
+
+  return (
+    <div className="mt-8 w-full max-w-md rounded-2xl border border-violet-500/60 bg-violet-950/60 p-4 text-left">
+      <h2 className="mb-3 flex items-center justify-center gap-2 text-center text-base font-bold">
+        <Trophy className="size-5 text-amber-300" />
+        {t.leaderboardTitle(branding.title)}
+      </h2>
+      {rows === null ? (
+        <div className="flex justify-center py-6">
+          <Loader2 className="size-6 animate-spin text-white/70" />
+        </div>
+      ) : top.length === 0 ? (
+        <p className="py-4 text-center text-sm text-white/70">{t.leaderboardEmpty}</p>
+      ) : (
+        <div className="space-y-1.5">
+          <LeaderboardRows rows={top} me={me} />
+          {mineBelow ? (
+            <>
+              <p className="text-center text-white/40">⋮</p>
+              <LeaderboardRows rows={[mineBelow]} me={me} />
+            </>
+          ) : null}
+        </div>
+      )}
+      <a
+        href="/games/leaderboard"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-3 block text-center text-xs font-semibold text-violet-300 underline-offset-2 hover:underline"
+      >
+        {t.leaderboardFooterLink}
+      </a>
+    </div>
   );
 }
 
@@ -973,9 +1068,11 @@ function EndScreen({
   onRestart,
   muted,
   onToggleMute,
+  me,
 }: {
   branding: QuizGameBranding;
   t: QuizUiStrings;
+  me: { playerName: string; teamLabel: string } | null;
   phase: "won" | "lost";
   questionsCorrect: number;
   totalQuestions: number;
@@ -1015,6 +1112,7 @@ function EndScreen({
           {t.correctAnswerLabel} <span className="font-bold">{correctAnswer}</span>
         </p>
       ) : null}
+      <EndLeaderboard branding={branding} t={t} me={me} />
       <button
         type="button"
         onClick={onRestart}
